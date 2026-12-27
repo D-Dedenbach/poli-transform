@@ -1,0 +1,8 @@
+poli_transform:
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('POLI_DB_PATH') }}"
+      threads: 1
+      schema: dev
+  target: dev
