@@ -2,16 +2,37 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import os
+import tomllib
+import duckdb
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DB = ROOT.parents[1] / "data" / "verify" / "baseline" / "data.duckdb"
-
-
 def test_seed_build_and_test_on_fixture(tmp_path):
     fixture = tmp_path / "data.duckdb"
-    shutil.copy2(SOURCE_DB, fixture)
+    conn = duckdb.connect(str(fixture))
+    conn.execute("create schema raw")
+    conn.execute("create schema pdf")
+    for contract_name in ("raw.toml", "pdf.toml"):
+        contract = tomllib.loads((ROOT / "contracts" / "consumed" / contract_name).read_text(encoding="utf-8"))
+        for table_name, fields in contract["tables"].items():
+            columns = []
+            for field, field_type in fields.items():
+                sql_type = {
+                    "BIGINT": "BIGINT",
+                    "VARCHAR": "VARCHAR",
+                    "TSTZ": "TIMESTAMPTZ",
+                    "DOUBLE": "DOUBLE",
+                    "INTEGER": "INTEGER",
+                    "BOOLEAN": "BOOLEAN",
+                    "BIGINT[]": "BIGINT[]",
+                    "VARCHAR[]": "VARCHAR[]",
+                }.get(field_type, "VARCHAR")
+                columns.append(f'"{field}" {sql_type}')
+            schema = "raw" if contract_name == "raw.toml" else "pdf"
+            conn.execute(f'create table {schema}.{table_name} ({", ".join(columns)})')
+    conn.close()
     profiles = tmp_path / "profiles"
     profiles.mkdir()
     (profiles / "profiles.yml").write_text(
@@ -30,8 +51,6 @@ def test_seed_build_and_test_on_fixture(tmp_path):
         cwd=ROOT,
         env={**__import__("os").environ, "POLI_DB_PATH": str(fixture)},
         check=True,
-        capture_output=True,
-        text=True,
     )
 
 
