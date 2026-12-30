@@ -1,5 +1,5 @@
 name = "marts"
-version = "1.0"
+version = "1.1"
 provider = "transform"
 schema = "dev"
 # TSTZ = TIMESTAMP WITH TIME ZONE
@@ -11,6 +11,7 @@ meeting_date = "TSTZ"
 adopted = "VARCHAR" # 'Vedtaget' | 'Forkastet'
 case_step_title = "VARCHAR"
 case_step_type = "VARCHAR"
+case_title = "VARCHAR"
 case_title_short = "VARCHAR"
 case_category = "VARCHAR"
 case_reasoning = "VARCHAR"

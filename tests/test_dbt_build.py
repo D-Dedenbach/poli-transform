@@ -52,6 +52,18 @@ def test_seed_build_and_test_on_fixture(tmp_path):
         env={**__import__("os").environ, "POLI_DB_PATH": str(fixture)},
         check=True,
     )
+    contract = tomllib.loads((ROOT / "contracts" / "marts.toml").read_text(encoding="utf-8"))
+    assert contract["version"] == "1.1"
+    assert contract["tables"]["app_poll_outcome"]["case_title"] == "VARCHAR"
+    with duckdb.connect(str(fixture), read_only=True) as connection:
+        actual = {
+            row[0]
+            for row in connection.execute(
+                "select column_name from information_schema.columns "
+                "where table_schema = 'dev' and table_name = 'app_poll_outcome'"
+            ).fetchall()
+        }
+    assert set(contract["tables"]["app_poll_outcome"]) <= actual
 
 
 def test_marts_match_contract():
